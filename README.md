@@ -31,7 +31,7 @@ https://aws.amazon.com/about-aws/whats-new/2023/09/amazon-route-53-managed-prefi
 
 The CloudFormation template `cloudformation/template.yml` creates a stack with the following resources:
 
-1. AWS Lambda function with customizable config file called `services.json`. The function's code is in `lambda/update_aws_ip_ranges.py` and is written in Python compatible with version 3.12.
+1. AWS Lambda function with customizable config file called `services.json`. The function's code is in `lambda/update_aws_ip_ranges.py` and is written in Python compatible with version 3.15.
 1. Lambda function's execution role.
 1. SNS subscription and Lambda invocation permissions for the `arn:aws:sns:us-east-1:806199016981:AmazonIpSpaceChanged` SNS topic.
 
@@ -297,7 +297,7 @@ Terraform template uses the following providers:
 * aws
 * archive
 
-> **IMPORTANT:** Please, use Terraform version 1.3.7 or higher
+> **IMPORTANT:** Please, use Terraform version 1.5.7 or higher
 
 ### 1. Initialize Terraform state
 ```bash
@@ -440,8 +440,14 @@ Please make sure it is running on North Virginia (us-east-1) region.
 
 ## Security
 
-See [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
+See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 
 ## License
 
 This library is licensed under the MIT-0 License. See the LICENSE file.
+
+## Disclaimer
+
+This is a personal project. The views and code in this repository are my own. They do not reflect the views of any current or former employer.
+
+This project is not an official product of, nor endorsed by, any employer. It is provided "as is", without warranty of any kind.

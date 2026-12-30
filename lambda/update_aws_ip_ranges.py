@@ -1,5 +1,4 @@
 """
-Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 """
 
@@ -704,8 +703,8 @@ def update_prefix_list(client: Any, prefix_list_name: str, prefix_list: dict[str
                 PrefixListId=response['PrefixList']['PrefixListId'],
                 CurrentVersion=response['PrefixList']['Version'],
                 PrefixListName=response['PrefixList']['PrefixListName'],
-                AddEntries=entries_to_add[0:100],
-                RemoveEntries=entries_to_remove[0:100]
+                AddEntries=entries_to_add[index:index+100],
+                RemoveEntries=entries_to_remove[index:index+100]
             )
             logging.info(f'Updated VPC Prefix List "{prefix_list_name}"')
             logging.info(f'Response: {response}')
