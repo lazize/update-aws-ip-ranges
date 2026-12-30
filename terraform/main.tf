@@ -36,219 +36,222 @@ resource "aws_iam_role" "update_ip_ranges" {
       ]
     }
   )
+}
 
-  inline_policy {
-    name = "CloudWatchLogsPermissions"
+resource "aws_iam_role_policy" "cloudwatch_logs" {
+  role = aws_iam_role.update_ip_ranges.id
+  name = "CloudWatchLogsPermissions"
 
-    policy = jsonencode(
-      {
-        "Version" : "2012-10-17",
-        "Statement" : [
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "logs:CreateLogGroup"
-            ],
-            "Resource" : "arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*"
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "logs:CreateLogStream",
-              "logs:PutLogEvents"
-            ],
-            "Resource" : "arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/UpdateIPRanges:*"
-          }
-        ]
-      }
-    )
-  }
+  policy = jsonencode(
+    {
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "logs:CreateLogGroup"
+          ],
+          "Resource" : "arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*"
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "logs:CreateLogStream",
+            "logs:PutLogEvents"
+          ],
+          "Resource" : "arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/UpdateIPRanges:*"
+        }
+      ]
+    }
+  )
+}
 
-  inline_policy {
-    name = "WAFPermissions"
+resource "aws_iam_role_policy" "waf" {
+  role = aws_iam_role.update_ip_ranges.id
+  name = "WAFPermissions"
 
-    policy = jsonencode(
-      {
-        "Version" : "2012-10-17",
-        "Statement" : [
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "wafv2:ListIPSets"
-            ],
-            "Resource" : "*"
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "wafv2:CreateIPSet",
-              "wafv2:TagResource"
-            ],
-            "Resource" : [
-              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
-              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
-            ],
-            "Condition" : {
-              "StringEquals" : {
-                "aws:RequestTag/UpdatedAt" : "Not yet",
-                "aws:RequestTag/ManagedBy" : "update-aws-ip-ranges"
-              },
-              "StringLike" : {
-                "aws:RequestTag/Name" : [
-                  "aws-ip-ranges-*-ipv4",
-                  "aws-ip-ranges-*-ipv6"
-                ]
-              },
-              "ForAllValues:StringEquals" : {
-                "aws:TagKeys" : [
-                  "Name",
-                  "ManagedBy",
-                  "CreatedAt",
-                  "UpdatedAt"
-                ]
-              }
-            }
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "wafv2:TagResource"
-            ],
-            "Resource" : [
-              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
-              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
-            ],
-            "Condition" : {
-              "StringEquals" : {
-                "aws:ResourceTag/ManagedBy" : "update-aws-ip-ranges"
-              },
-              "StringLike" : {
-                "aws:ResourceTag/Name" : [
-                  "aws-ip-ranges-*-ipv4",
-                  "aws-ip-ranges-*-ipv6"
-                ]
-              },
-              "ForAllValues:StringEquals" : {
-                "aws:TagKeys" : [
-                  "UpdatedAt"
-                ]
-              }
-            }
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "wafv2:ListTagsForResource",
-              "wafv2:GetIPSet",
-              "wafv2:UpdateIPSet"
-            ],
-            "Resource" : [
-              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
-              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
-            ],
-            "Condition" : {
-              "StringEquals" : {
-                "aws:ResourceTag/ManagedBy" : "update-aws-ip-ranges"
-              },
-              "StringLike" : {
-                "aws:ResourceTag/Name" : [
-                  "aws-ip-ranges-*-ipv4",
-                  "aws-ip-ranges-*-ipv6"
-                ]
-              }
+  policy = jsonencode(
+    {
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "wafv2:ListIPSets"
+          ],
+          "Resource" : "*"
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "wafv2:CreateIPSet",
+            "wafv2:TagResource"
+          ],
+          "Resource" : [
+            "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
+            "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
+          ],
+          "Condition" : {
+            "StringEquals" : {
+              "aws:RequestTag/UpdatedAt" : "Not yet",
+              "aws:RequestTag/ManagedBy" : "update-aws-ip-ranges"
+            },
+            "StringLike" : {
+              "aws:RequestTag/Name" : [
+                "aws-ip-ranges-*-ipv4",
+                "aws-ip-ranges-*-ipv6"
+              ]
+            },
+            "ForAllValues:StringEquals" : {
+              "aws:TagKeys" : [
+                "Name",
+                "ManagedBy",
+                "CreatedAt",
+                "UpdatedAt"
+              ]
             }
           }
-        ]
-      }
-    )
-  }
-
-  inline_policy {
-    name = "EC2Permissions"
-
-    policy = jsonencode(
-      {
-        "Version" : "2012-10-17",
-        "Statement" : [
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "ec2:DescribeTags",
-              "ec2:DescribeManagedPrefixLists"
-            ],
-            "Resource" : "*",
-            "Condition" : {
-              "StringEquals" : {
-                "ec2:Region" : "${data.aws_region.current.region}"
-              }
-            }
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "ec2:GetManagedPrefixListEntries",
-              "ec2:ModifyManagedPrefixList",
-              "ec2:CreateTags"
-            ],
-            "Resource" : "arn:${data.aws_partition.current.partition}:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:prefix-list/*",
-            "Condition" : {
-              "StringEquals" : {
-                "aws:ResourceTag/ManagedBy" : "update-aws-ip-ranges",
-                "ec2:Region" : "${data.aws_region.current.region}"
-              },
-              "StringLike" : {
-                "aws:ResourceTag/Name" : [
-                  "aws-ip-ranges-*-ipv4",
-                  "aws-ip-ranges-*-ipv6"
-                ]
-              }
-            }
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "ec2:CreateManagedPrefixList"
-            ],
-            "Resource" : "arn:${data.aws_partition.current.partition}:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:prefix-list/*",
-            "Condition" : {
-              "StringEquals" : {
-                "aws:RequestTag/UpdatedAt" : "Not yet",
-                "aws:RequestTag/ManagedBy" : "update-aws-ip-ranges",
-                "ec2:Region" : "${data.aws_region.current.region}"
-              },
-              "StringLike" : {
-                "aws:RequestTag/Name" : [
-                  "aws-ip-ranges-*-ipv4",
-                  "aws-ip-ranges-*-ipv6"
-                ]
-              },
-              "ForAllValues:StringEquals" : {
-                "aws:TagKeys" : [
-                  "Name",
-                  "ManagedBy",
-                  "CreatedAt",
-                  "UpdatedAt"
-                ]
-              }
-            }
-          },
-          {
-            "Effect" : "Allow",
-            "Action" : [
-              "ec2:CreateTags"
-            ],
-            "Resource" : "arn:${data.aws_partition.current.partition}:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:prefix-list/*",
-            "Condition" : {
-              "StringEquals" : {
-                "ec2:Region" : "${data.aws_region.current.region}",
-                "ec2:CreateAction" : "CreateManagedPrefixList"
-              }
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "wafv2:TagResource"
+          ],
+          "Resource" : [
+            "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
+            "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
+          ],
+          "Condition" : {
+            "StringEquals" : {
+              "aws:ResourceTag/ManagedBy" : "update-aws-ip-ranges"
+            },
+            "StringLike" : {
+              "aws:ResourceTag/Name" : [
+                "aws-ip-ranges-*-ipv4",
+                "aws-ip-ranges-*-ipv6"
+              ]
+            },
+            "ForAllValues:StringEquals" : {
+              "aws:TagKeys" : [
+                "UpdatedAt"
+              ]
             }
           }
-        ]
-      }
-    )
-  }
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "wafv2:ListTagsForResource",
+            "wafv2:GetIPSet",
+            "wafv2:UpdateIPSet"
+          ],
+          "Resource" : [
+            "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
+            "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
+          ],
+          "Condition" : {
+            "StringEquals" : {
+              "aws:ResourceTag/ManagedBy" : "update-aws-ip-ranges"
+            },
+            "StringLike" : {
+              "aws:ResourceTag/Name" : [
+                "aws-ip-ranges-*-ipv4",
+                "aws-ip-ranges-*-ipv6"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  )
+}
+
+resource "aws_iam_role_policy" "ec2" {
+  role = aws_iam_role.update_ip_ranges.id
+  name = "EC2Permissions"
+
+  policy = jsonencode(
+    {
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "ec2:DescribeTags",
+            "ec2:DescribeManagedPrefixLists"
+          ],
+          "Resource" : "*",
+          "Condition" : {
+            "StringEquals" : {
+              "ec2:Region" : "${data.aws_region.current.region}"
+            }
+          }
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "ec2:GetManagedPrefixListEntries",
+            "ec2:ModifyManagedPrefixList",
+            "ec2:CreateTags"
+          ],
+          "Resource" : "arn:${data.aws_partition.current.partition}:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:prefix-list/*",
+          "Condition" : {
+            "StringEquals" : {
+              "aws:ResourceTag/ManagedBy" : "update-aws-ip-ranges",
+              "ec2:Region" : "${data.aws_region.current.region}"
+            },
+            "StringLike" : {
+              "aws:ResourceTag/Name" : [
+                "aws-ip-ranges-*-ipv4",
+                "aws-ip-ranges-*-ipv6"
+              ]
+            }
+          }
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "ec2:CreateManagedPrefixList"
+          ],
+          "Resource" : "arn:${data.aws_partition.current.partition}:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:prefix-list/*",
+          "Condition" : {
+            "StringEquals" : {
+              "aws:RequestTag/UpdatedAt" : "Not yet",
+              "aws:RequestTag/ManagedBy" : "update-aws-ip-ranges",
+              "ec2:Region" : "${data.aws_region.current.region}"
+            },
+            "StringLike" : {
+              "aws:RequestTag/Name" : [
+                "aws-ip-ranges-*-ipv4",
+                "aws-ip-ranges-*-ipv6"
+              ]
+            },
+            "ForAllValues:StringEquals" : {
+              "aws:TagKeys" : [
+                "Name",
+                "ManagedBy",
+                "CreatedAt",
+                "UpdatedAt"
+              ]
+            }
+          }
+        },
+        {
+          "Effect" : "Allow",
+          "Action" : [
+            "ec2:CreateTags"
+          ],
+          "Resource" : "arn:${data.aws_partition.current.partition}:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:prefix-list/*",
+          "Condition" : {
+            "StringEquals" : {
+              "ec2:Region" : "${data.aws_region.current.region}",
+              "ec2:CreateAction" : "CreateManagedPrefixList"
+            }
+          }
+        }
+      ]
+    }
+  )
 }
 
 # Zip lambda source code.
@@ -277,7 +280,7 @@ resource "aws_lambda_function" "update_ip_ranges" {
   # - CKV_AWS_272 (no code signing): the code is built from this repository by the person who deploys it.
 
   filename                       = data.archive_file.lambda_source.output_path
-  source_code_hash               = filebase64sha256(data.archive_file.lambda_source.output_path)
+  source_code_hash               = data.archive_file.lambda_source.output_base64sha256
   function_name                  = "UpdateIPRanges"
   description                    = "This Lambda function, invoked by an incoming SNS message, updates the IPv4 and IPv6 ranges with the addresses from the specified services"
   role                           = aws_iam_role.update_ip_ranges.arn
@@ -293,6 +296,13 @@ resource "aws_lambda_function" "update_ip_ranges" {
       LOG_LEVEL = "INFO"
     }
   }
+
+  # The role policies must exist before the first invocation writes its logs
+  depends_on = [
+    aws_iam_role_policy.cloudwatch_logs,
+    aws_iam_role_policy.waf,
+    aws_iam_role_policy.ec2,
+  ]
 }
 
 resource "aws_lambda_permission" "amazon_ip_space_changed" {
