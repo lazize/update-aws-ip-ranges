@@ -686,10 +686,10 @@ def update_prefix_list(client: Any, prefix_list_name: str, prefix_list: dict[str
             if response['PrefixList']['State'] in {'modify-in-progress'}:
                 logging.info('Creating VPC Prefix List is in progress. Will wait.')
                 for count in range(5):
-                    seconds_to_wait: int = count + (count + 1)
+                    seconds_to_wait = count + (count + 1)
                     logging.info(f'Waiting {seconds_to_wait} seconds')
                     time.sleep(seconds_to_wait)
-                    wait_prefix_list: dict[str, Any] = get_prefix_list_by_id(client, response['PrefixList']['PrefixListId'])
+                    wait_prefix_list = get_prefix_list_by_id(client, response['PrefixList']['PrefixListId'])
                     if wait_prefix_list['State'] in {'modify-complete'}:
                         break
                 else:
@@ -759,7 +759,7 @@ def get_prefix_list_entries(client: Any, prefix_list_name: str, prefix_list_id: 
         logging.debug(f'Response: {response}')
 
         for entrie in response['Entries']:
-            network: Union[ipaddress.IPv4Network, ipaddress.IPv6Network] = ipaddress.ip_network(entrie['Cidr'])
+            network = ipaddress.ip_network(entrie['Cidr'])
             if 'Description' in entrie:
                 entries[network] = entrie['Description']
             else:
