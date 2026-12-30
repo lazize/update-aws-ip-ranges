@@ -74,6 +74,7 @@ It supports to create or update the following resource:
 ### Considerations
 
 * Lambda code MUST have a config file called `services.json` in the root path. See below more details about its format.
+* The function only downloads IP ranges from a URL that starts with `https://ip-ranges.amazonaws.com/`. An event with any other URL fails.
 * WAF IPSet will just be updated if there are entries to remove or to add.
 * VPC Prefix List will just be updated if there are entries to remove or to add.
 * When VPC Prefix List is created, the `max entries` configuration will be the length of current IP ranges for that service plus 10.

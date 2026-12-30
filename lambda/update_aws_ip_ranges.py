@@ -20,6 +20,9 @@ import boto3  # type: ignore
 DESCRIPTION = 'Managed by update IP ranges Lambda'
 RESOURCE_NAME_PREFIX = 'aws-ip-ranges'
 MANAGED_BY = 'update-aws-ip-ranges'
+# Only ip-ranges.json from the official AWS endpoint is accepted
+IP_RANGES_URL_PREFIX = 'https://ip-ranges.amazonaws.com/'
+URL_TIMEOUT_SECONDS = 30
 
 ####### Get values from environment variables  ######
 
@@ -127,16 +130,21 @@ def get_ip_groups_json(url: str, expected_hash: str) -> str:
 
     # Get ip-ranges.json file
     logging.info(f'Updating from "{url}"')
-    if not url.lower().startswith('http'):
-        raise Exception(f'Expecting an HTTP protocol URL, got "{url}"')
+    # The URL comes from the invocation event. Only the official AWS endpoint over HTTPS is accepted,
+    # so an invoker can't make the function load IP ranges from another host or scheme.
+    if not url.startswith(IP_RANGES_URL_PREFIX):
+        raise Exception(f'Expecting a URL that starts with "{IP_RANGES_URL_PREFIX}", got "{url}"')
     req = request.Request(url)
-    with request.urlopen(req) as response: #nosec B310
+    # Bandit B310 and Semgrep dynamic-urllib-use-detected report this call. They are false positives here:
+    # the check above only lets an HTTPS URL on ip-ranges.amazonaws.com reach urlopen (no file:// or other scheme).
+    with request.urlopen(req, timeout=URL_TIMEOUT_SECONDS) as response:
         ip_json = response.read()
     logging.info(f'Got "ip-ranges.json" file from "{url}"')
     logging.debug(f'File content: {ip_json}')
 
-    # Calculate MD5 hash from current file
-    m = hashlib.md5() # nosec B303
+    # Calculate MD5 hash from current file.
+    # MD5 is only used to compare the file with the hash that AWS publishes in the SNS message (integrity, not security).
+    m = hashlib.md5(usedforsecurity=False)
     m.update(ip_json)
     current_hash = m.hexdigest()
     logging.debug(f'Calculated MD5 file hash "{current_hash}"')

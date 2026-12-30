@@ -84,7 +84,10 @@ resource "aws_iam_role" "update_ip_ranges" {
               "wafv2:CreateIPSet",
               "wafv2:TagResource"
             ],
-            "Resource" : "*",
+            "Resource" : [
+              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv4/*",
+              "arn:${data.aws_partition.current.partition}:wafv2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:*/ipset/aws-ip-ranges-*-ipv6/*"
+            ],
             "Condition" : {
               "StringEquals" : {
                 "aws:RequestTag/UpdatedAt" : "Not yet",
@@ -265,11 +268,13 @@ data "archive_file" "lambda_source" {
   }
 }
 resource "aws_lambda_function" "update_ip_ranges" {
-  # checkov:skip=CKV_AWS_50:X-ray tracing not required
-  # checkov:skip=CKV_AWS_116:Code log errors on CloudWatch logs
-  # checkov:skip=CKV_AWS_117:Not required to run inside a VPC
-  # checkov:skip=CKV_AWS_173:Variable is not sensitive
-  # checkov:skip=CKV_AWS_272:Code signer not required
+  # Known Checkov findings for this resource, accepted on purpose:
+  # - CKV_AWS_50 (no X-Ray tracing): one short run per SNS notification; the CloudWatch logs are enough.
+  # - CKV_AWS_116 (no dead-letter queue): the function logs every error to CloudWatch Logs,
+  #   and the next SNS notification sends the full ip-ranges.json again.
+  # - CKV_AWS_117 (not in a VPC): the function only calls public AWS APIs and ip-ranges.amazonaws.com.
+  # - CKV_AWS_173 (environment variables not encrypted with a customer key): LOG_LEVEL is not sensitive.
+  # - CKV_AWS_272 (no code signing): the code is built from this repository by the person who deploys it.
 
   filename                       = data.archive_file.lambda_source.output_path
   source_code_hash               = filebase64sha256(data.archive_file.lambda_source.output_path)

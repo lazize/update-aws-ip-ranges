@@ -8,16 +8,15 @@ Description: >
 Resources:
   LambdaUpdateIPRanges:
     Type: AWS::Lambda::Function
-    # checkov:skip=CKV_AWS_116:Code log errors on CloudWatch logs
-    # checkov:skip=CKV_AWS_117:Not required to run inside a VPC
-    # checkov:skip=CKV_AWS_173:Variable is not sensitive
-    Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W58
-            reason: "Permission is defined with much restriction as possible"
-          - id: W89
-            reason: "Not required to run inside a VPC"
+    # Known scanner findings for this resource, accepted on purpose:
+    # - Checkov CKV_AWS_116 (no dead-letter queue): the function logs every error to CloudWatch Logs,
+    #   and the next SNS notification sends the full ip-ranges.json again.
+    # - Checkov CKV_AWS_117 and cfn_nag W89 (not in a VPC): the function only calls public AWS APIs
+    #   and ip-ranges.amazonaws.com; it does not reach any private resource.
+    # - Checkov CKV_AWS_173 (environment variables not encrypted with a customer key): the only variable is LOG_LEVEL,
+    #   which is not sensitive.
+    # - cfn_nag W58 (no permission to write CloudWatch Logs): false positive, the role grants
+    #   logs:CreateLogStream and logs:PutLogEvents on the function's log group.
     Properties: 
       Description: 'This Lambda function, invoked by an incoming SNS message, updates the IPv4 and IPv6 ranges with the addresses from the specified services'
       Architectures:
@@ -38,12 +37,11 @@ Resources:
 
   LambdaUpdateIPRangesIamRole:
     Type: AWS::IAM::Role
-    # checkov:skip=CKV_AWS_111:CloudWatch Logs doesn't support condition
-    Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W11
-            reason: "Policy has conditions when it is allowed"
+    # Known scanner findings for this resource, accepted on purpose:
+    # - cfn_nag W11 (Resource "*"): wafv2:ListIPSets, ec2:DescribeTags and ec2:DescribeManagedPrefixLists
+    #   don't support resource-level permissions, so "*" is required. The EC2 ones are limited to this Region.
+    # - cfn_nag W76 (policy complexity above 25): the many statements come from the tag and name conditions
+    #   that keep the role limited to the resources this solution manages.
     Properties: 
       AssumeRolePolicyDocument:
         Version: 2012-10-17
@@ -83,7 +81,9 @@ Resources:
                 Action:
                   - 'wafv2:CreateIPSet'
                   - 'wafv2:TagResource'
-                Resource: '*'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:wafv2:${AWS::Region}:${AWS::AccountId}:*/ipset/aws-ip-ranges-*-ipv4/*'
+                  - !Sub 'arn:${AWS::Partition}:wafv2:${AWS::Region}:${AWS::AccountId}:*/ipset/aws-ip-ranges-*-ipv6/*'
                 Condition:
                   StringLike:
                     'aws:RequestTag/Name':
